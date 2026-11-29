@@ -56,12 +56,13 @@ h1,h2,h3{font-family:var(--head);text-wrap:balance;margin:0}
 /* home */
 .home{align-items:center;justify-content:center;text-align:center;gap:16px}
 .bism{font-family:var(--bism);font-size:1.7em;color:var(--primary);margin:0;opacity:.95}
-.arch{position:relative;flex:none;width:min(80vw,var(--logoSize,220px),calc(40vh * var(--ar,.83)));aspect-ratio:var(--ar,.83);display:block;padding:0;
+.arches{display:flex;justify-content:center;align-items:flex-end;gap:var(--archGap,22px);max-width:100%}
+.arch{position:relative;flex:none;width:var(--aw,min(80vw,var(--logoSize,220px),calc(40vh * var(--ar,.83))));aspect-ratio:var(--ar,.83);display:block;padding:0;
   border-radius:50% 50% 10px 10px / 38% 38% 10px 10px;border:1.5px solid var(--primary);
   background:radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--primary) 20%,transparent),transparent 70%),color-mix(in srgb,var(--bg) 55%,transparent);box-shadow:0 20px 60px rgba(0,0,0,.35)}
 .arch::before{content:"";position:absolute;inset:7px;border-radius:inherit;border:1px solid var(--gold-soft);pointer-events:none}
 .arch img{position:absolute;top:calc(var(--archTop,22%));bottom:9%;left:12%;right:12%;width:76%;height:calc(91% - var(--archTop,22%));max-width:none;object-fit:contain;filter:drop-shadow(0 8px 20px rgba(0,0,0,.35));animation:float 5s ease-in-out infinite}
-.arch .star{width:clamp(90px,14vw,150px);height:auto;aspect-ratio:1;color:var(--primary);animation:spin 40s linear infinite}
+.arch .star{width:min(65%,150px);height:auto;aspect-ratio:1;color:var(--primary);animation:spin 40s linear infinite}
 .arch .star{position:absolute;inset:0;margin:auto}
 .arch.plain{border:0;background:none;box-shadow:none}
 .arch.plain::before{display:none}
@@ -311,6 +312,7 @@ h1,h2,h3{font-family:var(--head);text-wrap:balance;margin:0}
 .credit::before,.credit::after{content:"";width:28px;height:1px;background:linear-gradient(to left,transparent,var(--primary))}
 .credit::after{background:linear-gradient(to right,transparent,var(--primary))}
 .credit b{color:var(--primary);font-weight:700}
+@media (max-width:520px){.credit{display:block!important;text-align:center;font-size:.88em;max-width:30ch;line-height:1.7}.credit::before,.credit::after{display:none}}
 /* ---------- settings panel (light, neutral so it reads regardless of the game's colors) ---------- */
 .modal{position:fixed;inset:0;z-index:80;background:rgba(10,8,30,.6);display:grid;place-items:center;padding:16px;direction:rtl}
 .modal[hidden]{display:none!important}
@@ -384,7 +386,7 @@ h1,h2,h3{font-family:var(--head);text-wrap:balance;margin:0}
     <div class="corner"><button class="iconbtn" data-act="settings" aria-label="الإعدادات"></button><button class="iconbtn" data-act="fs" aria-label="ملء الشاشة"></button><button class="iconbtn" id="install-btn" hidden>⬇ تثبيت التطبيق</button></div>
     <p class="bism" id="h-bism"></p>
     <p class="credit" id="h-credit"></p>
-    <div class="arch"><img id="h-logo" alt="" hidden><svg class="star" id="h-star" viewBox="0 0 100 100" aria-hidden="true"></svg></div>
+    <div class="arches" id="h-arches"></div>
     <h1 id="h-title"></h1>
     <div class="orn" aria-hidden="true"><i></i><svg viewBox="0 0 100 100"></svg><i></i></div>
     <p class="sub" id="h-sub"></p>
@@ -515,7 +517,6 @@ const ORN = '<path fill="currentColor" d="M50 0l11 25 24-10-10 24 25 11-25 11 10
 const PATTERN_SVG = "<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'><g fill='none' stroke='#000' stroke-width='1.3'><path d='M40 16l7 17 17 7-17 7-7 17-7-17-17-7 17-7z'/><rect x='23' y='23' width='34' height='34'/><rect x='23' y='23' width='34' height='34' transform='rotate(45 40 40)'/><path d='M0 0l16 16M80 0L64 16M0 80l16-16M80 80L64 64M40 0v6M40 74v6M0 40h6M74 40h6'/><circle cx='0' cy='0' r='9'/><circle cx='80' cy='0' r='9'/><circle cx='0' cy='80' r='9'/><circle cx='80' cy='80' r='9'/></g></svg>";
 document.documentElement.style.setProperty('--pat', `url("data:image/svg+xml,${encodeURIComponent(PATTERN_SVG)}")`);
 document.querySelectorAll('.orn svg').forEach(s => s.innerHTML = ORN);
-document.getElementById('h-star').innerHTML = STAR8;
 const ICONS = {
   gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
   back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>',
@@ -570,7 +571,7 @@ function defaults() {
     settings: {
       bism: '',
       title: 'مسابقة الأسئلة', subtitle: 'اختر قسماً، ثم اختر رقماً، وأجب على السؤال', startText: 'ابدأ اللعب',
-      logo: '', logoSize: 230, logoFrame: true, homeBg: '', appBg: '', overlay: 0.45, pattern: true, patternOpacity: 0.10,
+      logo: '', moreLogos: [], logoSize: 230, logoFrame: true, homeBg: '', appBg: '', overlay: 0.45, pattern: true, patternOpacity: 0.10,
       font: 'Tajawal', headFont: 'El Messiri', bismFont: 'Aref Ruqaa', customFont: '', scale: 1, radius: 16,
       colors: { ...THEMES[0][1] },
       catsTitle: 'الأقسام',
@@ -737,7 +738,7 @@ async function uploadDataUrl(u, isFont) {
 }
 /* every image/font field in the quiz, as [object, key, isFont] */
 function mediaFields(state) {
-  const st = state.settings, f = [[st, 'logo'], [st, 'homeBg'], [st, 'appBg'], [st.correctPop, 'image'], [st.wrongPop, 'image'], [st, 'customFont', true]];
+  const st = state.settings, f = [[st, 'logo'], ...(st.moreLogos || []).map(o => [o, 'image']), [st, 'homeBg'], [st, 'appBg'], [st.correctPop, 'image'], [st.wrongPop, 'image'], [st, 'customFont', true]];
   (st.gifts?.list || []).forEach(g => f.push([g, 'image']));
   state.categories.forEach(c => { f.push([c, 'image']); c.questions.forEach(q => f.push([q, 'image'])); });
   return f;
@@ -872,8 +873,7 @@ function renderCredit() {
 }
 function renderHome() {
   const st = S.settings; show('home'); setBg(st.homeBg || st.appBg);
-  logoInto($('#h-logo')); $('#h-star').style.display = st.logo ? 'none' : '';
-  fitArch();
+  renderArches();
   $('#h-bism').textContent = ''; $('#h-bism').hidden = true;
   renderCredit();
   $('#h-title').textContent = st.title; $('#h-sub').textContent = st.subtitle;
@@ -881,20 +881,50 @@ function renderHome() {
   const nt = (st.notice && st.notice.text || '').trim(); $('#h-notice').hidden = !nt; $('#h-notice').textContent = nt ? '📢 ' + nt : ''; $('#h-start').textContent = st.startText || 'ابدأ';
 }
 /* shape the arch around the logo: its proportions follow the image, and the image sits below the curve */
-function fitArch() {
-  const arch = document.querySelector('.arch'), img = $('#h-logo'), st = S.settings;
-  arch.classList.toggle('plain', !!st.logo && st.logoFrame === false);
-  const set = () => {
-    if (!st.logo || !img.naturalWidth) { arch.style.setProperty('--ar', .83); arch.style.setProperty('--archTop', '22%'); return; }
-    const r = img.naturalWidth / img.naturalHeight;
-    if (st.logoFrame === false) { arch.style.setProperty('--ar', r.toFixed(3)); return; }
-    /* inner box is 76% wide; the curve takes the top part, more of it when the arch is narrow */
-    const ar = Math.max(.7, Math.min(1.7, r * .95));
-    const top = ar < 1 ? 24 : ar < 1.3 ? 30 : 34;
-    arch.style.setProperty('--ar', ar.toFixed(3)); arch.style.setProperty('--archTop', top + '%');
-  };
-  if (img.complete) set(); else img.onload = set;
+/* one arch per logo, side by side, all the same height; each arch takes its logo's proportions */
+function homeLogos() {
+  const st = S.settings;
+  return [st.logo, ...(st.moreLogos || []).map(o => o && o.image)].filter(Boolean);
 }
+function renderArches() {
+  const box = $('#h-arches'), st = S.settings, logos = homeLogos(), plain = logos.length && st.logoFrame === false;
+  box.innerHTML = '';
+  if (!logos.length) {
+    const a = document.createElement('div'); a.className = 'arch';
+    a.innerHTML = `<svg class="star" viewBox="0 0 100 100" aria-hidden="true">${STAR8}</svg>`;
+    box.appendChild(a);
+  } else logos.forEach(src => {
+    const a = document.createElement('div'); a.className = 'arch' + (plain ? ' plain' : '');
+    const img = document.createElement('img'); img.alt = ''; img.src = src;
+    img.onload = layoutArches; img.onerror = layoutArches;
+    a.appendChild(img); box.appendChild(a);
+  });
+  layoutArches();
+}
+function layoutArches() {
+  const box = $('#h-arches'); if (!box || $('#s-home').hidden) return;
+  const arches = [...box.children], n = arches.length, st = S.settings, plain = st.logoFrame === false;
+  const gap = n > 1 ? Math.max(12, Math.min(28, innerWidth * .02)) : 0;
+  const ars = arches.map(a => {
+    const img = a.querySelector('img');
+    if (!img || !img.naturalWidth) return { ar: .83, top: 22 };
+    const r = img.naturalWidth / img.naturalHeight;
+    if (plain) return { ar: r, top: 0 };
+    const ar = Math.max(.7, Math.min(1.7, r * .95));
+    return { ar, top: ar < 1 ? 24 : ar < 1.3 ? 30 : 34 };
+  });
+  const sumAr = ars.reduce((x, y) => x + y.ar, 0);
+  const maxW = Math.min(innerWidth * .86, innerWidth - 32) - gap * (n - 1);
+  /* one arch: width = logo size (as before); several: each about that size, all shrunk together to fit */
+  const H = Math.max(60, Math.min(innerHeight * (n > 1 ? .36 : .4), maxW / sumAr, (+st.logoSize || 230) * n / sumAr));
+  box.style.setProperty('--archGap', gap + 'px');
+  arches.forEach((a, i) => {
+    a.style.setProperty('--ar', ars[i].ar.toFixed(3));
+    a.style.setProperty('--archTop', ars[i].top + '%');
+    a.style.setProperty('--aw', Math.floor(H * ars[i].ar) + 'px');
+  });
+}
+addEventListener('resize', layoutArches);
 function renderCats() {
   const st = S.settings; show('cats'); setBg(st.appBg);
   logoInto($('#c-logo')); $('#c-title').textContent = st.catsTitle || 'الأقسام'; scoreInto($('#c-score'));
@@ -1548,7 +1578,12 @@ function tGeneral(b) {
     h('h4', {}, 'النصوص'),
     h('div', { class: 'fields' }, text(s, 'title', 'عنوان البرنامج'), text(s, 'subtitle', 'العنوان الفرعي'), text(s, 'startText', 'نص زر البدء'), text(s, 'catsTitle', 'عنوان صفحة الأقسام')),
     h('h4', {}, 'الشعار'),
-    h('div', { class: 'fields' }, image(s, 'logo', 'شعار البرنامج', { hint: 'يفضل صورة PNG بخلفية شفافة', max: 900 }), range(s, 'logoSize', 'حجم الشعار في الواجهة الرئيسية', 80, 600, 10, v => v + ' بكسل'), check(s, 'logoFrame', 'وضع الشعار داخل إطار القوس', { hint: 'عند الإيقاف يظهر الشعار وحده بدون إطار' })),
+    h('div', { class: 'fields' }, image(s, 'logo', 'الشعار الأول', { hint: 'يفضل صورة PNG بخلفية شفافة', max: 900 }),
+      ...(s.moreLogos || []).map((o, i) => h('div', { class: 'f' }, image(o, 'image', 'الشعار ' + ['الثاني', 'الثالث', 'الرابع'][i], { max: 900 }),
+        h('button', { class: 'btn sm danger', style: 'align-self:flex-start', onclick: () => { s.moreLogos.splice(i, 1); changed(true); } }, 'حذف هذا الشعار'))), range(s, 'logoSize', 'حجم الشعار في الواجهة الرئيسية', 80, 600, 10, v => v + ' بكسل'), check(s, 'logoFrame', 'وضع الشعار داخل إطار القوس', { hint: 'عند الإيقاف يظهر الشعار وحده بدون إطار' })),
+    (s.moreLogos || []).length < 3 ? h('div', { class: 'toolbar', style: 'margin-top:10px' },
+      h('button', { class: 'btn', onclick: () => { s.moreLogos = s.moreLogos || []; s.moreLogos.push({ id: uid(), image: '' }); changed(true); } }, '+ إضافة شعار آخر'),
+      h('span', { class: 'hint' }, 'كل شعار يظهر في قوس خاص به جنب الآخر (حتى 4 شعارات)')) : null,
     h('h4', {}, 'الخلفيات'),
     h('div', { class: 'fields' },
       image(s, 'homeBg', 'خلفية الواجهة الرئيسية', { max: 2200 }),
