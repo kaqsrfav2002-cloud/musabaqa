@@ -240,7 +240,7 @@ h1,h2,h3{font-family:var(--head);text-wrap:balance;margin:0}
 .endrest{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .popcard .tn{display:inline-flex;align-items:center;gap:8px;background:rgba(0,0,0,.22);border-radius:999px;padding:5px 14px;font-weight:700}
 .popcard .tn i{width:12px;height:12px;border-radius:50%;background:var(--tc)}
-.popcard .exp{background:rgba(255,255,255,.14);border-radius:12px;padding:10px 14px;width:100%;line-height:1.7;font-size:.98em}
+.popcard .exp{white-space:pre-line;max-height:32vh;overflow:auto;text-align:right;background:rgba(255,255,255,.14);border-radius:12px;padding:10px 14px;width:100%;line-height:1.7;font-size:.98em}
 
 
 /* gift reveal: full screen */
@@ -2240,16 +2240,18 @@ function parseRows(rows) {
     });
     rows = rows.slice(1);
   }
-  const items = []; let skipped = 0;
+  const items = []; let skipped = 0, lastCat = '';
   rows.forEach(r => {
     const g = i => i >= 0 ? String(r[i] ?? '').trim() : '';
+    /* a section name written once applies to the rows under it */
+    if (g(map.cat)) lastCat = g(map.cat);
     const text = g(map.q), choices = map.ch.map(g).filter(Boolean).slice(0, 6);
     if (!text || choices.length < 2) { skipped++; return; }
     const cv = g(map.correct), n = parseInt(toLatin(cv), 10); let ci = 0;
     if (n >= 1 && n <= choices.length) ci = n - 1;
     else if (LETTERS.indexOf(cv) >= 0 && LETTERS.indexOf(cv) < choices.length) ci = LETTERS.indexOf(cv);
     else if (choices.indexOf(cv) >= 0) ci = choices.indexOf(cv);
-    items.push({ cat: g(map.cat) || 'أسئلة مستوردة', q: { id: uid(), text, image: '', choices, correct: ci, points: +toLatin(g(map.pts)) || 1, explain: g(map.exp) } });
+    items.push({ cat: lastCat || 'أسئلة مستوردة', q: { id: uid(), text, image: '', choices, correct: ci, points: +toLatin(g(map.pts)) || 1, explain: g(map.exp) } });
   });
   return { items, skipped };
 }
@@ -2264,7 +2266,7 @@ async function excelImport() {
   const cats = new Set(res.items.map(x => x.cat));
   dialog(box => box.append(
     h('b', {}, `وجدت ${res.items.length} سؤال في ${cats.size} ${cats.size > 2 ? 'أقسام' : 'قسم'}: ${[...cats].join('، ')}`),
-    res.skipped ? h('span', { class: 'hint' }, `تم تجاهل ${res.skipped} صف ناقص (كل سؤال يحتاج نصاً واختيارين على الأقل)`) : null,
+    res.skipped ? h('span', { class: 'hint' }, `تم تجاهل ${res.skipped} صف ناقص (كل سؤال يحتاج نصاً واختيارين على الأقل)`) : '',
     h('div', { class: 'toolbar' },
       h('button', { class: 'btn pri', onclick: () => applyImport(res.items, false) }, 'إضافة إلى الأسئلة الحالية'),
       h('button', { class: 'btn danger', onclick: () => applyImport(res.items, true) }, 'استبدال كل الأسئلة'),
