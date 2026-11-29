@@ -649,7 +649,7 @@ function save() {
    Layout: quiz/settings (one doc), categories/<id> (name, icon, color, image, order),
    questions/<id> (catId, order, text, choices[], correct, points, explain, image, gift).
    Images live in assets; rows hold "/_blob/<id>". Custom sounds stay on this device. */
-const Cloud = { db: null, assets: null, user: null, on: false, canWrite: false, synced: {}, busy: false, again: false, status: 'local', err: '', live: {} };
+const Cloud = { db: null, assets: null, user: null, on: false, canWrite: false, synced: {}, recent: {}, uploads: 0, pendingRemote: false, busy: false, again: false, status: 'local', err: '', live: {} };
 function stable(v) {
   if (Array.isArray(v)) return '[' + v.map(stable).join(',') + ']';
   if (v && typeof v === 'object') return '{' + Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
@@ -685,6 +685,7 @@ async function cloudSync() {
       const js = stable(body);
       if (Cloud.synced[path] === js) continue;
       if (js.length > 250000) { err = 'ملف كبير'; continue; }
+      remember(path, js);
       try { await Cloud.db.doc(path).set(body); Cloud.synced[path] = js; }
       catch (e) {
         err = e && e.code || 'خطأ';
@@ -694,6 +695,7 @@ async function cloudSync() {
     }
     for (const path of Object.keys(Cloud.synced)) {
       if (docs[path]) continue;
+      remember(path, '∅');
       try { await Cloud.db.doc(path).delete(); delete Cloud.synced[path]; } catch (e) { err = e && e.code || 'خطأ'; }
     }
   } finally {
@@ -701,6 +703,11 @@ async function cloudSync() {
     setCloudStatus(err ? 'error' : 'saved', err === 'quota_exceeded' ? 'امتلأت المساحة' : err);
     if (Cloud.again) { Cloud.again = false; cloudSync(); }
   }
+}
+/* every version this device wrote recently, so a late echo of our own older write is never taken for someone else's change */
+function remember(path, js) {
+  const r = Cloud.recent[path] || (Cloud.recent[path] = []);
+  r.push(js); if (r.length > 30) r.shift();
 }
 function buildFromCloud(stBody, catRows, qRows, local) {
   const settings = merge(defaults().settings, (stBody && stBody.settings) || {});
@@ -772,6 +779,7 @@ async function storeImage(file, max) {
   try { d = await readImage(file, max); }
   catch (e) { throw imgErr('تعذر فتح الصورة. قد تكون الصيغة غير مدعومة أو الملف تالفاً. جرّب صورة JPG أو PNG'); }
   if (!Cloud.on || !Cloud.assets) return d;
+  Cloud.uploads++;
   try { return await uploadDataUrl(d); }
   catch (e) {
     const code = e && e.code;
@@ -782,7 +790,7 @@ async function storeImage(file, max) {
       if (small.length < 180000) { toast('تعذر رفع الصورة لقاعدة البيانات، فحُفظت نسخة مصغّرة داخل المسابقة'); return small; }
     } catch (e3) {}
     throw imgErr((UPLOAD_MSG[code] || 'تعذر رفع الصورة إلى قاعدة البيانات') + ` (${code || (e && (e.name || e.message)) || 'unknown'})`);
-  }
+  } finally { Cloud.uploads = Math.max(0, Cloud.uploads - 1); }
 }
 async function cloudInit(local) {
   if (!window.claude || !window.claude.use) return;
@@ -823,20 +831,30 @@ function cloudListen() {
     if (!L.st || !L.c || !L.q) return;
     clearTimeout(timer);
     timer = setTimeout(() => {
-      if (Cloud.busy || saveTimer) return maybeApply();
+      if (Cloud.busy || saveTimer || Cloud.uploads > 0) return maybeApply();
       const incoming = {};
       if (L.st.exists) incoming['quiz/settings'] = stable(L.st.data());
       L.c.docs.forEach(d => incoming['categories/' + d.id] = stable(d.data()));
       L.q.docs.forEach(d => incoming['questions/' + d.id] = stable(d.data()));
       const keys = new Set([...Object.keys(incoming), ...Object.keys(Cloud.synced)]);
-      let diff = false; for (const k of keys) if (incoming[k] !== Cloud.synced[k]) { diff = true; break; }
+      let diff = false;
+      for (const k of keys) {
+        if (incoming[k] === Cloud.synced[k]) continue;
+        const mine = Cloud.recent[k] || [];
+        if (mine.includes(incoming[k] === undefined ? '∅' : incoming[k])) continue; /* our own earlier write arriving late */
+        diff = true; break;
+      }
       if (!diff) return;
+      /* never swap the data under an open settings panel: its fields point at the current objects */
+      if (!$('#settings').hidden) { Cloud.pendingRemote = true; return; }
+      Cloud.pendingRemote = false;
       Cloud.synced = incoming;
       S = buildFromCloud(L.st.exists ? L.st.data() : null, rowsOf(L.c), rowsOf(L.q), S);
       DB.set('state', S); applyTheme();
-      if ($('#settings').hidden) refresh(); else toast('وصلت تحديثات من جهاز آخر');
+      refresh(); toast('وصلت تحديثات من جهاز آخر');
     }, 400);
   };
+  Cloud.recheck = maybeApply;
   const ok = snap => !snap.metadata.hasPendingWrites && !snap.metadata.fromCache;
   const onErr = () => {};
   Cloud.db.doc('quiz/settings').onSnapshot(sn => { if (ok(sn)) { L.st = sn; maybeApply(); } }, onErr);
@@ -1537,7 +1555,7 @@ function openSettings(t) {
   m.appendChild(panel); m.hidden = false;
   ({ general: tGeneral, look: tLook, content: tContent, db: tDb, popups: tPopups, gifts: tGifts, play: tPlay, devices: tDevices, backup: tBackup })[tab](body);
 }
-function closeSettings() { $('#settings').hidden = true; refresh(); }
+function closeSettings() { $('#settings').hidden = true; refresh(); if (Cloud.pendingRemote && Cloud.recheck) Cloud.recheck(); }
 $('#settings').addEventListener('click', e => { if (e.target.id === 'settings') closeSettings(); });
 
 function changed(redraw) { save(); applyTheme(); if (redraw) openSettings(); }
