@@ -307,6 +307,10 @@ h1,h2,h3{font-family:var(--head);text-wrap:balance;margin:0}
 .pinrow{display:flex;gap:8px}
 .pinrow input{text-align:center;font-size:1.4em;letter-spacing:.3em}
 #s-q [data-act=reset]{display:none}
+.credit{margin:-6px 0 0;display:flex!important;align-items:center;gap:10px;color:var(--muted);font-family:var(--font);font-size:.95em;letter-spacing:.01em}
+.credit::before,.credit::after{content:"";width:28px;height:1px;background:linear-gradient(to left,transparent,var(--primary))}
+.credit::after{background:linear-gradient(to right,transparent,var(--primary))}
+.credit b{color:var(--primary);font-weight:700}
 /* ---------- settings panel (light, neutral so it reads regardless of the game's colors) ---------- */
 .modal{position:fixed;inset:0;z-index:80;background:rgba(10,8,30,.6);display:grid;place-items:center;padding:16px;direction:rtl}
 .modal[hidden]{display:none!important}
@@ -379,6 +383,7 @@ h1,h2,h3{font-family:var(--head);text-wrap:balance;margin:0}
   <section class="screen home" id="s-home">
     <div class="corner"><button class="iconbtn" data-act="settings" aria-label="الإعدادات"></button><button class="iconbtn" data-act="fs" aria-label="ملء الشاشة"></button><button class="iconbtn" id="install-btn" hidden>⬇ تثبيت التطبيق</button></div>
     <p class="bism" id="h-bism"></p>
+    <p class="credit" id="h-credit"></p>
     <div class="arch"><img id="h-logo" alt="" hidden><svg class="star" id="h-star" viewBox="0 0 100 100" aria-hidden="true"></svg></div>
     <h1 id="h-title"></h1>
     <div class="orn" aria-hidden="true"><i></i><svg viewBox="0 0 100 100"></svg><i></i></div>
@@ -856,11 +861,21 @@ function logoInto(img) { const l = S.settings.logo; img.hidden = !l; if (l) img.
 function scoreInto(el) { el.hidden = !S.settings.showScore || teamsOn(); el.textContent = 'النقاط: ' + P.score; }
 const findCat = id => S.categories.find(c => c.id === id);
 
+/* fixed credit line: part of the app itself, not of the editable settings */
+const CREDIT_BY = 'المهندس حدي عبد الستار';
+function renderCredit() {
+  let el = $('#h-credit');
+  if (!el) { el = document.createElement('p'); el.id = 'h-credit'; $('#h-bism').after(el); }
+  el.className = 'credit'; el.hidden = false; el.removeAttribute('style');
+  el.textContent = 'تمت برمجة هذا التطبيق من قبل ';
+  const b = document.createElement('b'); b.textContent = CREDIT_BY; el.appendChild(b);
+}
 function renderHome() {
   const st = S.settings; show('home'); setBg(st.homeBg || st.appBg);
   logoInto($('#h-logo')); $('#h-star').style.display = st.logo ? 'none' : '';
   fitArch();
   $('#h-bism').textContent = st.bism || ''; $('#h-bism').hidden = !st.bism;
+  renderCredit();
   $('#h-title').textContent = st.title; $('#h-sub').textContent = st.subtitle;
   $('#h-sub').hidden = !st.subtitle;
   const nt = (st.notice && st.notice.text || '').trim(); $('#h-notice').hidden = !nt; $('#h-notice').textContent = nt ? '📢 ' + nt : ''; $('#h-start').textContent = st.startText || 'ابدأ';
