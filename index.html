@@ -307,7 +307,7 @@ h1,h2,h3{font-family:var(--head);text-wrap:balance;margin:0}
 .pinrow{display:flex;gap:8px}
 .pinrow input{text-align:center;font-size:1.4em;letter-spacing:.3em}
 #s-q [data-act=reset]{display:none}
-.credit{margin:-6px 0 0;display:flex!important;align-items:center;gap:10px;color:var(--muted);font-family:var(--font);font-size:.95em;letter-spacing:.01em}
+.credit{margin:0;display:flex!important;align-items:center;gap:10px;color:var(--muted);font-family:var(--font);font-size:.95em;letter-spacing:.01em}
 .credit::before,.credit::after{content:"";width:28px;height:1px;background:linear-gradient(to left,transparent,var(--primary))}
 .credit::after{background:linear-gradient(to right,transparent,var(--primary))}
 .credit b{color:var(--primary);font-weight:700}
@@ -568,7 +568,7 @@ function defaults() {
   return {
     v: 2,
     settings: {
-      bism: 'بسم الله الرحمن الرحيم',
+      bism: '',
       title: 'مسابقة الأسئلة', subtitle: 'اختر قسماً، ثم اختر رقماً، وأجب على السؤال', startText: 'ابدأ اللعب',
       logo: '', logoSize: 230, logoFrame: true, homeBg: '', appBg: '', overlay: 0.45, pattern: true, patternOpacity: 0.10,
       font: 'Tajawal', headFont: 'El Messiri', bismFont: 'Aref Ruqaa', customFont: '', scale: 1, radius: 16,
@@ -862,7 +862,7 @@ function scoreInto(el) { el.hidden = !S.settings.showScore || teamsOn(); el.text
 const findCat = id => S.categories.find(c => c.id === id);
 
 /* fixed credit line: part of the app itself, not of the editable settings */
-const CREDIT_BY = 'المهندس حدي عبد الستار';
+const CREDIT_BY = 'المهندس علي عبدالستار';
 function renderCredit() {
   let el = $('#h-credit');
   if (!el) { el = document.createElement('p'); el.id = 'h-credit'; $('#h-bism').after(el); }
@@ -874,7 +874,7 @@ function renderHome() {
   const st = S.settings; show('home'); setBg(st.homeBg || st.appBg);
   logoInto($('#h-logo')); $('#h-star').style.display = st.logo ? 'none' : '';
   fitArch();
-  $('#h-bism').textContent = st.bism || ''; $('#h-bism').hidden = !st.bism;
+  $('#h-bism').textContent = ''; $('#h-bism').hidden = true;
   renderCredit();
   $('#h-title').textContent = st.title; $('#h-sub').textContent = st.subtitle;
   $('#h-sub').hidden = !st.subtitle;
@@ -1546,7 +1546,7 @@ function tGeneral(b) {
   const s = S.settings;
   b.append(
     h('h4', {}, 'النصوص'),
-    h('div', { class: 'fields' }, text(s, 'bism', 'النص العلوي (مثل البسملة)', { ph: 'اتركه فارغاً لإخفائه' }), text(s, 'title', 'عنوان البرنامج'), text(s, 'subtitle', 'العنوان الفرعي'), text(s, 'startText', 'نص زر البدء'), text(s, 'catsTitle', 'عنوان صفحة الأقسام')),
+    h('div', { class: 'fields' }, text(s, 'title', 'عنوان البرنامج'), text(s, 'subtitle', 'العنوان الفرعي'), text(s, 'startText', 'نص زر البدء'), text(s, 'catsTitle', 'عنوان صفحة الأقسام')),
     h('h4', {}, 'الشعار'),
     h('div', { class: 'fields' }, image(s, 'logo', 'شعار البرنامج', { hint: 'يفضل صورة PNG بخلفية شفافة', max: 900 }), range(s, 'logoSize', 'حجم الشعار في الواجهة الرئيسية', 80, 600, 10, v => v + ' بكسل'), check(s, 'logoFrame', 'وضع الشعار داخل إطار القوس', { hint: 'عند الإيقاف يظهر الشعار وحده بدون إطار' })),
     h('h4', {}, 'الخلفيات'),
