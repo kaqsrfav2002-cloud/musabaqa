@@ -634,12 +634,16 @@ function merge(base, over) {
   for (const k in over) out[k] = (base[k] && typeof base[k] === 'object' && !Array.isArray(base[k])) ? merge(base[k], over[k]) : over[k];
   return out;
 }
-function save() {
+let pendingDirty = false;
+function save(local) {
   clearTimeout(saveTimer);
+  if (!local && !applyingRemote) pendingDirty = true;
   saveTimer = setTimeout(async () => {
     saveTimer = null;
     const ok = await DB.set('state', S); await DB.set('progress', P);
-    if (SITE && !applyingRemote) LS.set('quiz-dirty', '1');
+    if (SITE && pendingDirty) LS.set('quiz-dirty', '1');
+    if (SITE && typeof updateVerLine === 'function' && cur.screen === 'home') updateVerLine();
+    pendingDirty = false;
     if (Cloud.on) return cloudSync();
     const el = $('#saved'); if (el) el.textContent = ok ? 'تم الحفظ في هذا المتصفح' : 'الحفظ غير متاح في هذا المتصفح، استخدم التصدير';
   }, Cloud.on ? 700 : 300);
@@ -1376,26 +1380,26 @@ function renderTeamsSetup() {
   const T = S.settings.teams, box = $('#t-list'); box.innerHTML = '';
   T.list.forEach((t, i) => {
     const name = h('input', { type: 'text', id: 'tname-' + t.id, value: t.name, 'aria-label': 'اسم الفريق ' + (i + 1) });
-    name.oninput = () => { t.name = name.value; save(); };
+    name.oninput = () => { t.name = name.value; save(true); };
     const col = h('input', { type: 'color', value: t.color, 'aria-label': 'لون الفريق' });
-    col.oninput = () => { t.color = col.value; card.style.setProperty('--tc', t.color); save(); };
-    const x = h('button', { class: 'x', 'aria-label': 'حذف الفريق', hidden: T.list.length <= 2, onclick: () => { T.list.splice(i, 1); save(); renderTeamsSetup(); } }, '✕');
+    col.oninput = () => { t.color = col.value; card.style.setProperty('--tc', t.color); save(true); };
+    const x = h('button', { class: 'x', 'aria-label': 'حذف الفريق', hidden: T.list.length <= 2, onclick: () => { T.list.splice(i, 1); save(true); renderTeamsSetup(); } }, '✕');
     const card = h('div', { class: 'tcard', style: `--tc:${t.color}` }, h('span', { class: 'tn' }, String(i + 1)), name, col, x);
     box.appendChild(card);
   });
   if (T.list.length < 6) box.appendChild(h('button', { class: 'tadd', onclick: () => {
     const used = T.list.map(t => t.color), color = TEAM_COLORS.find(c => !used.includes(c)) || TEAM_COLORS[0];
     const names = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس'];
-    T.list.push({ id: uid(), name: 'الفريق ' + names[T.list.length], color }); save(); renderTeamsSetup();
+    T.list.push({ id: uid(), name: 'الفريق ' + names[T.list.length], color }); save(true); renderTeamsSetup();
     const ins = document.querySelectorAll('.tcard input[type=text]'); ins[ins.length - 1]?.select();
   } }, '+ إضافة فريق'));
 }
 $('#t-go').onclick = () => {
   const T = S.settings.teams; T.list.forEach((t, i) => { if (!t.name.trim()) t.name = 'الفريق ' + (i + 1); });
-  T.enabled = true; save();
+  T.enabled = true; save(true);
   P = newProgress(); P.started = true; P.active = T.list[0].id; saveProgress(); renderCats();
 };
-$('#t-solo').onclick = () => { S.settings.teams.enabled = false; save(); P = newProgress(); P.started = true; saveProgress(); renderCats(); };
+$('#t-solo').onclick = () => { S.settings.teams.enabled = false; save(true); P = newProgress(); P.started = true; saveProgress(); renderCats(); };
 function ranked() {
   return S.settings.teams.list.map(t => ({ ...t, score: P.teamScores[t.id] || 0 })).sort((a, b) => b.score - a.score);
 }
@@ -2023,28 +2027,43 @@ function askPassword(bundle) {
   }));
 }
 let siteChecking = false, askedNewer = 0;
+function dirtyChoice(bundle, newer) {
+  const admin = !!LS.get('gh-token');
+  dialog(box => box.append(
+    h('b', { style: 'font-size:1.1em' }, 'عندك تعديلات لم تنشرها بعد'),
+    h('span', { style: 'line-height:1.8' }, 'أضفت أو عدّلت أشياء على هذا الجهاز (مثل الشعارات أو الأسئلة) ولم تُنشر للأجهزة. ' +
+      (newer ? `وتوجد نسخة منشورة أحدث (${fmtTime(bundle.publishedAt)}). ` : '') + 'تحميل النسخة المنشورة يحذف تعديلات هذا الجهاز.'),
+    h('div', { class: 'toolbar' },
+      admin ? h('button', { class: 'btn pri', onclick: async () => {
+        closeDialog(); toast('جارٍ نشر تعديلاتك…');
+        try { await ghPublish(() => {}); toast('تم نشر تعديلاتك للأجهزة ✓'); } catch (e) { toast('تعذر النشر: ' + (e.message || e)); }
+      } }, 'نشر تعديلاتي للأجهزة') : null,
+      h('button', { class: 'btn', onclick: () => { closeDialog(); toast('بقيت تعديلاتك على هذا الجهاز'); } }, 'إبقاء تعديلاتي'),
+      h('button', { class: 'btn danger', onclick: () => { closeDialog(); siteChecking = false; siteCheck(true, true); } }, 'حذفها وتحميل المنشورة'))));
+}
 const fmtTime = t => new Date(t).toLocaleString('ar', { day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit' });
 function updateVerLine(msg) {
   if (!SITE) return;
   const el = $('#ver-line'), t = +LS.get('quiz-applied');
   el.hidden = false;
-  el.textContent = msg || (t ? `نسخة الأسئلة: ${fmtTime(t)} · تحقق من التحديث ⟳` : 'لم تُحمّل أسئلة المسابقة بعد · اضغط للتحميل ⟳');
+  el.textContent = msg || ((t ? `نسخة الأسئلة: ${fmtTime(t)} · تحقق من التحديث ⟳` : 'لم تُحمّل أسئلة المسابقة بعد · اضغط للتحميل ⟳') + (LS.get('quiz-dirty') && LS.get('gh-token') ? ' · ⚠ تعديلات لم تُنشر' : ''));
 }
-async function siteCheck(manual) {
+async function siteCheck(manual, discardLocal) {
   if (!SITE || siteChecking) return;
   siteChecking = true;
   if (manual) updateVerLine('جارٍ التحقق من التحديثات…');
   try {
     const bundle = await fetchBundle();
     if (!bundle) { if (manual) { toast('تعذر الوصول إلى الأسئلة المنشورة. تأكد من الإنترنت'); } return; }
-    const applied = +LS.get('quiz-applied') || 0;
-    if (manual && bundle.publishedAt <= applied && !LS.get('quiz-dirty')) { toast('عندك آخر نسخة من الأسئلة ✓'); return; }
-    if (!manual && bundle.publishedAt <= applied) return;
-    if (!manual && LS.get('gh-token') && LS.get('quiz-dirty')) {
-      if (askedNewer !== bundle.publishedAt) {
-        askedNewer = bundle.publishedAt;
-        confirmBox(`توجد نسخة منشورة أحدث (${fmtTime(bundle.publishedAt)})، وعلى هذا الجهاز تعديلات لم تُنشر. تحميل النسخة المنشورة يستبدل تعديلات هذا الجهاز.`, 'تحميل النسخة المنشورة', () => { siteChecking = false; siteCheck(true); });
-      }
+    const applied = +LS.get('quiz-applied') || 0, dirty = !!LS.get('quiz-dirty');
+    const newer = bundle.publishedAt > applied;
+    if (!dirty || discardLocal) {
+      if (!newer && !discardLocal) { if (manual) toast('عندك آخر نسخة من الأسئلة ✓'); return; }
+    } else {
+      /* this device has changes that were never published: keep them unless the person chooses otherwise */
+      if (!manual && (!newer || askedNewer === bundle.publishedAt)) return;
+      askedNewer = bundle.publishedAt;
+      dirtyChoice(bundle, newer);
       return;
     }
     let state = null;
