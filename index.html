@@ -127,6 +127,8 @@ h1,h2,h3{font-family:var(--head);text-wrap:balance;margin:0}
 .qtext .cn:nth-child(1){top:-8px;right:-8px}.qtext .cn:nth-child(2){top:-8px;left:-8px}.qtext .cn:nth-child(3){bottom:-8px;right:-8px}.qtext .cn:nth-child(4){bottom:-8px;left:-8px}
 .qimg{max-height:30vh;max-width:100%;object-fit:contain;border-radius:12px;align-self:center;border:1px solid var(--gold-soft)}
 .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.8vh,24px)}
+/* odd number of choices: the last one sits centred under the others */
+@media (min-width:641px){.choices>.choice:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:calc(50% - clamp(10px,1.8vh,24px) / 2)}}
 @media (max-width:640px){.choices{grid-template-columns:1fr}.choice{min-height:0;padding:.65em .9em;font-size:1.25em}.qtext{padding:1em}}
 .choice{display:flex;align-items:center;gap:14px;text-align:right;background:var(--card);color:var(--text);border:1px solid var(--gold-soft);border-radius:var(--radius);padding:.85em 1em;min-height:3.6em;font-size:1.4em;font-weight:700;transition:transform .12s,background .15s,border-color .15s;min-width:0;backdrop-filter:blur(6px)}
 .choice span.t{min-width:0;overflow-wrap:anywhere}
