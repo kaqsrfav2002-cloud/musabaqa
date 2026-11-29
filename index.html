@@ -648,7 +648,7 @@ function save(local) {
     if (SITE && typeof updateVerLine === 'function' && cur.screen === 'home') updateVerLine();
     pendingDirty = false;
     if (Cloud.on) return cloudSync();
-    const el = $('#saved'); if (el) el.textContent = ok ? 'تم الحفظ في هذا المتصفح' : 'الحفظ غير متاح في هذا المتصفح، استخدم التصدير';
+    const el = $('#saved'); if (el) el.textContent = !ok ? 'الحفظ غير متاح في هذا المتصفح، استخدم التصدير' : SITE ? (LS.get('gh-token') ? 'محفوظ · يُنشر لكل الأجهزة عند الإغلاق' : 'محفوظ على هذا الجهاز فقط') : 'تم الحفظ في هذا المتصفح';
   }, Cloud.on ? 700 : 300);
 }
 
@@ -1557,7 +1557,7 @@ function openSettings(t) {
   const tabs = h('nav', { class: 'tabs' }, TABS.map(([k, n]) => h('button', { class: k === tab ? 'on' : '', onclick: () => { tab = k; openSettings(); } }, n)));
   const body = h('div', { class: 'pbody', id: 'pbody' });
   const panel = h('div', { class: 'panel', role: 'dialog', 'aria-label': 'الإعدادات' },
-    h('header', {}, h('h3', {}, 'الإعدادات'), h('span', { class: 'saved', id: 'saved' }, Cloud.on ? (Cloud.canWrite ? 'محفوظ في قاعدة البيانات' : 'قاعدة البيانات للقراءة فقط') : 'محفوظ في هذا المتصفح'), h('button', { class: 'btn close', onclick: closeSettings }, 'إغلاق ✕')),
+    h('header', {}, h('h3', {}, 'الإعدادات'), h('span', { class: 'saved', id: 'saved' }, SITE ? (LS.get('gh-token') ? 'يُنشر لكل الأجهزة عند الإغلاق' : 'جهاز عرض') : Cloud.on ? (Cloud.canWrite ? 'محفوظ في قاعدة البيانات' : 'قاعدة البيانات للقراءة فقط') : 'محفوظ في هذا المتصفح'), h('button', { class: 'btn close', onclick: closeSettings }, 'إغلاق ✕')),
     tabs, body);
   m.appendChild(panel); m.hidden = false;
   const bn = SITE ? (LS.get('gh-token')
@@ -1859,13 +1859,18 @@ let dbQuery = '', dbCat = '';
 function tDb(b) {
   const nQ = S.categories.reduce((a, c) => a + c.questions.length, 0);
   const nImg = mediaFields(S).filter(([o, k, f]) => !f && o[k]).length;
-  const badge = Cloud.on
+  const pubT = +LS.get('quiz-applied'), siteAdmin = SITE && !!LS.get('gh-token');
+  const badge = SITE
+    ? (siteAdmin ? h('span', { class: 'dbbadge on' }, h('i'), 'مرتبطة بمصدر الأسئلة على GitHub (تُنشر لكل الأجهزة)') : h('span', { class: 'dbbadge off' }, h('i'), 'جهاز عرض: يستقبل الأسئلة من المصدر'))
+    : Cloud.on
     ? (Cloud.status === 'error' ? h('span', { class: 'dbbadge err' }, h('i'), 'متصلة، وآخر حفظ لم ينجح') : h('span', { class: 'dbbadge on' }, h('i'), Cloud.canWrite ? 'قاعدة بيانات سحابية متصلة' : 'قاعدة بيانات سحابية (قراءة فقط)'))
     : h('span', { class: 'dbbadge off' }, h('i'), 'محفوظة في هذا المتصفح فقط');
   const usage = h('b', {}, '…');
   b.append(
     h('div', { class: 'toolbar', style: 'margin-bottom:14px' }, badge),
-    h('p', { class: 'note', style: 'margin-bottom:14px' }, Cloud.on
+    h('p', { class: 'note', style: 'margin-bottom:14px' }, SITE
+      ? 'مصدر الأسئلة لكل الأجهزة هو ملف مشفّر على GitHub. هذا الجهاز يحتفظ بنسخة منه ليعمل بدون إنترنت، ' + (siteAdmin ? 'وأي تعديل تسويه هنا يُنشر لكل الأجهزة تلقائياً عند إغلاق الإعدادات.' : 'ويستبدلها بآخر نسخة منشورة كلما توفر الإنترنت.') + (pubT ? ` آخر نسخة على هذا الجهاز: ${fmtTime(pubT)}.` : '') + (LS.get('quiz-dirty') && siteAdmin ? ' ⚠ عندك تعديلات لم تُنشر بعد.' : '')
+      : Cloud.on
       ? 'الأقسام والأسئلة والاختيارات محفوظة كسجلات في قاعدة بيانات المسابقة، والصور مرفوعة كملفات مرتبطة بها. تفتحها من أي جهاز عبر رابط المسابقة، وكل تعديل يحفظ تلقائياً ويصل للأجهزة المفتوحة. أنت ومن تمنحه صلاحية «محرر» فقط تستطيعون التعديل، والباقي يشاهد ويلعب. الأصوات المخصصة تبقى على هذا الجهاز فقط.'
       : 'هذه النسخة تعمل من ملف على جهازك، لذلك تُحفظ الأسئلة في هذا المتصفح فقط. لقاعدة بيانات سحابية تفتحها من أي جهاز، استخدم رابط المسابقة على claude.ai. وللنقل بين الأجهزة استخدم «تصدير ملف المسابقة» في تبويب «الحفظ والنسخ».'),
     h('div', { class: 'dbstat' },
