@@ -752,11 +752,31 @@ async function migrateMedia(state, onProgress) {
   }
   return { total: todo.length, failed };
 }
+/* image errors carry a user-facing reason */
+const imgErr = msg => Object.assign(new Error(msg), { userMsg: msg });
+const UPLOAD_MSG = {
+  too_large: 'الصورة كبيرة جداً', unsupported_type: 'صيغة الصورة غير مدعومة', quota_or_state: 'امتلأت مساحة الصور في قاعدة البيانات',
+  rate_limited: 'محاولات كثيرة، انتظر قليلاً ثم حاول', upstream_auth: 'انتهت جلسة الدخول، أعد تحميل الصفحة', not_granted: 'ليست لديك صلاحية رفع الصور',
+  capability_disabled: 'رفع الصور غير متاح في هذا العرض', store_unavailable: 'خدمة الصور غير متاحة الآن، حاول بعد قليل'
+};
 async function storeImage(file, max) {
-  const d = await readImage(file, max);
+  if (/hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name)) throw imgErr('صيغة HEIC (صور الآيفون) غير مدعومة. احفظ الصورة بصيغة JPG أو PNG ثم أعد المحاولة');
+  if (file.size > 40e6) throw imgErr('حجم الصورة أكبر من 40 ميغابايت. اختر صورة أصغر');
+  let d;
+  try { d = await readImage(file, max); }
+  catch (e) { throw imgErr('تعذر فتح الصورة. قد تكون الصيغة غير مدعومة أو الملف تالفاً. جرّب صورة JPG أو PNG'); }
   if (!Cloud.on || !Cloud.assets) return d;
   try { return await uploadDataUrl(d); }
-  catch (e) { toast('تعذر رفع الصورة إلى قاعدة البيانات، حاول مرة أخرى'); throw e; }
+  catch (e) {
+    const code = e && e.code;
+    if (code === 'store_unavailable' || code === 'upstream_error') { await new Promise(r => setTimeout(r, 1200)); try { return await uploadDataUrl(d); } catch (e2) {} }
+    /* fall back to a compact copy kept inside the quiz itself */
+    try {
+      const small = await readImage(file, 700);
+      if (small.length < 180000) { toast('تعذر رفع الصورة لقاعدة البيانات، فحُفظت نسخة مصغّرة داخل المسابقة'); return small; }
+    } catch (e3) {}
+    throw imgErr((UPLOAD_MSG[code] || 'تعذر رفع الصورة إلى قاعدة البيانات') + (code ? ` (${code})` : ''));
+  }
 }
 async function cloudInit(local) {
   if (!window.claude || !window.claude.use) return;
@@ -1556,7 +1576,7 @@ function image(obj, key, label, opts = {}) {
   const pick = h('button', { class: 'btn sm', onclick: async () => {
     const f = await pickFile('image/*'); if (!f) return;
     pick.disabled = true; pick.textContent = 'جارٍ الرفع…';
-    try { obj[key] = await storeImage(f, opts.max || 1600); setPv(); rm.hidden = false; changed(); } catch (e) { toast('تعذر قراءة الصورة'); }
+    try { obj[key] = await storeImage(f, opts.max || 1600); setPv(); rm.hidden = false; changed(); } catch (e) { const m = (e && e.userMsg) || 'تعذر قراءة الصورة'; toast(m); dialog(box => box.append(h('b', {}, 'تعذر إضافة الصورة'), h('span', {}, m), h('div', { class: 'toolbar' }, h('button', { class: 'btn pri', onclick: closeDialog }, 'حسناً')))); }
     pick.disabled = false; pick.textContent = 'اختر صورة';
   } }, 'اختر صورة');
   return F(label, h('div', { class: 'imgpick' }, pv, pick, rm), opts);
