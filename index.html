@@ -313,6 +313,9 @@ h1,h2,h3{font-family:var(--head);text-wrap:balance;margin:0}
 .credit::after{background:linear-gradient(to right,transparent,var(--primary))}
 .credit b{color:var(--primary);font-weight:700}
 @media (max-width:520px){.credit{display:block!important;text-align:center;font-size:.88em;max-width:30ch;line-height:1.7}.credit::before,.credit::after{display:none}}
+.pbanner{border-radius:12px;padding:10px 14px;margin-bottom:16px;font-weight:700;line-height:1.7}
+.pbanner.ok{background:#e3f4ec;color:#11734b}
+.pbanner.warn{background:#fdf1e2;color:#8a5200}
 /* ---------- settings panel (light, neutral so it reads regardless of the game's colors) ---------- */
 .modal{position:fixed;inset:0;z-index:80;background:rgba(10,8,30,.6);display:grid;place-items:center;padding:16px;direction:rtl}
 .modal[hidden]{display:none!important}
@@ -1505,7 +1508,7 @@ function openSettingsGuarded() {
     const go = async () => {
       if (Date.now() < pinLockUntil) { err.textContent = `محاولات كثيرة. انتظر ${Math.ceil((pinLockUntil - Date.now()) / 1000)} ثانية`; return; }
       const ok = st.pinHash ? (await pinDigest(inp.value)) === st.pinHash : inp.value === st.pin;
-      if (ok) { pinFails = 0; closeDialog(); openSettings(); return; }
+      if (ok) { pinFails = 0; closeDialog(); openSettings(); if (SITE && LS.get('gh-token')) siteCheck(false); return; }
       pinFails++; inp.value = '';
       if (pinFails >= 5) { pinLockUntil = Date.now() + 60000; pinFails = 0; err.textContent = 'محاولات كثيرة. حاول بعد دقيقة'; }
       else err.textContent = 'الرمز غير صحيح';
@@ -1557,9 +1560,27 @@ function openSettings(t) {
     h('header', {}, h('h3', {}, 'الإعدادات'), h('span', { class: 'saved', id: 'saved' }, Cloud.on ? (Cloud.canWrite ? 'محفوظ في قاعدة البيانات' : 'قاعدة البيانات للقراءة فقط') : 'محفوظ في هذا المتصفح'), h('button', { class: 'btn close', onclick: closeSettings }, 'إغلاق ✕')),
     tabs, body);
   m.appendChild(panel); m.hidden = false;
+  const bn = SITE ? (LS.get('gh-token')
+      ? ['ok', '✓ هذا الجهاز مرتبط بمصدر الأسئلة: أي تعديل يُنشر لكل الأجهزة تلقائياً عند إغلاق الإعدادات.']
+      : ['warn', '⚠ هذا الجهاز للعرض فقط: لا يوجد فيه مفتاح نشر، فتعديلاته لا تصل للأجهزة الأخرى وتُستبدل عند وصول تحديث. لتعديل المسابقة من هنا أضف المفتاح في «النشر للأجهزة».'])
+    : ['warn', '⚠ هذه النسخة منفصلة عن تطبيق الأجهزة. لتصل الأسئلة للابتوبات عدّلها من التطبيق: kaqsrfav2002-cloud.github.io/musabaqa'];
+  body.prepend(h('div', { class: 'pbanner ' + bn[0] }, bn[1]));
   ({ general: tGeneral, look: tLook, content: tContent, db: tDb, popups: tPopups, gifts: tGifts, play: tPlay, devices: tDevices, backup: tBackup })[tab](body);
 }
-function closeSettings() { $('#settings').hidden = true; refresh(); if (Cloud.pendingRemote && Cloud.recheck) Cloud.recheck(); }
+function closeSettings() {
+  $('#settings').hidden = true; refresh();
+  if (Cloud.pendingRemote && Cloud.recheck) Cloud.recheck();
+  if (SITE) setTimeout(() => {
+    if (saveTimer) return closeSettingsPublish();
+    closeSettingsPublish();
+  }, 50);
+}
+function closeSettingsPublish() {
+  if (saveTimer) return setTimeout(closeSettingsPublish, 300);
+  if (!LS.get('quiz-dirty')) return;
+  if (LS.get('gh-token') && ghConf().pass) { toast('جارٍ نشر التعديلات لكل الأجهزة…'); publishFlow(); }
+  else toast('⚠ هذا الجهاز بلا مفتاح نشر: التعديلات لن تصل للأجهزة الأخرى');
+}
 $('#settings').addEventListener('click', e => { if (e.target.id === 'settings') closeSettings(); });
 
 function changed(redraw) { save(); applyTheme(); if (redraw) openSettings(); }
@@ -1937,8 +1958,7 @@ function tDevices(b) {
     h('div', { class: 'toolbar', style: 'margin-top:16px' },
       h('button', { class: 'btn pri', id: 'pub-go', onclick: async e => {
         const btn = e.currentTarget; btn.disabled = true;
-        try { await ghPublish(t => status.textContent = t); status.textContent = 'تم النشر ✓ تصل الأسئلة للأجهزة خلال دقيقة إلى دقيقتين.'; toast('تم النشر للأجهزة'); }
-        catch (err) { status.textContent = 'تعذر النشر: ' + (err.message || err); }
+        await publishFlow({ status: t => status.textContent = t });
         btn.disabled = false;
       } }, 'نشر للأجهزة الآن'),
       h('button', { class: 'btn', onclick: downloadBundle }, 'تنزيل الملف المشفّر (للرفع اليدوي)'),
@@ -1975,30 +1995,77 @@ function ghConf() {
   return { token: LS.get('gh-token'), owner: LS.get('gh-owner') || gOwner, repo: LS.get('gh-repo') || gRepo, branch: LS.get('gh-branch') || 'main', pass: LS.get('quiz-pass') };
 }
 async function publishableState() { return Cloud.on ? inlineBlobs(S) : JSON.parse(JSON.stringify(S)); }
-async function ghPublish(step) {
+const ghApi = c => `https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}/contents/data/quiz.enc.json`;
+const ghHdr = c => ({ Authorization: 'Bearer ' + c.token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' });
+/* read the published file straight from the repository: no waiting for the site to rebuild */
+async function ghReadRemote(c) {
+  let r;
+  try { r = await fetch(ghApi(c) + '?ref=' + encodeURIComponent(c.branch), { headers: ghHdr(c), cache: 'no-store' }); }
+  catch (e) { throw new Error('لا يوجد اتصال بالإنترنت'); }
+  if (r.status === 404) return { sha: null, bundle: null };
+  if (r.status === 401) throw new Error('مفتاح النشر غير صحيح أو منتهي الصلاحية');
+  if (!r.ok) throw new Error('تعذر الوصول إلى المستودع (' + r.status + ')');
+  const meta = await r.json(); let bundle = null;
+  try {
+    if (meta.content && meta.encoding === 'base64') bundle = JSON.parse(new TextDecoder().decode(unb64(meta.content.replace(/\s/g, ''))));
+    else {
+      const rr = await fetch(ghApi(c) + '?ref=' + encodeURIComponent(c.branch), { headers: { ...ghHdr(c), Accept: 'application/vnd.github.raw' }, cache: 'no-store' });
+      if (rr.ok) bundle = await rr.json();
+    }
+  } catch (e) { bundle = null; }
+  return { sha: meta.sha, bundle: bundle && bundle.data ? bundle : null };
+}
+async function ghPublish(step, force) {
   const c = ghConf();
   if (!c.pass) throw new Error('اكتب كلمة سر المسابقة أولاً');
   if (!c.token || !c.owner || !c.repo) throw new Error('أكمل اسم الحساب واسم المستودع ومفتاح النشر');
+  step('جارٍ التحقق من آخر نسخة منشورة…');
+  const remote = await ghReadRemote(c);
+  const applied = +LS.get('quiz-applied') || 0;
+  if (!force && remote.bundle && remote.bundle.publishedAt > applied) { const e = new Error('نُشرت نسخة أحدث من جهاز آخر'); e.conflict = remote.bundle; throw e; }
   step('جارٍ تشفير الأسئلة…');
   const bundle = await encryptState(await publishableState(), c.pass);
   const content = b64(new TextEncoder().encode(JSON.stringify(bundle)));
-  const api = `https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}/contents/data/quiz.enc.json`;
-  const hdr = { Authorization: 'Bearer ' + c.token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
-  step('جارٍ الاتصال بـ GitHub…');
-  let sha, r0;
-  try { r0 = await fetch(api + '?ref=' + encodeURIComponent(c.branch), { headers: hdr, cache: 'no-store' }); }
-  catch (e) { throw new Error('لا يوجد اتصال بالإنترنت'); }
-  if (r0.ok) sha = (await r0.json()).sha;
-  else if (r0.status === 401) throw new Error('مفتاح النشر غير صحيح أو منتهي الصلاحية');
-  else if (r0.status !== 404) throw new Error('تعذر الوصول إلى المستودع (' + r0.status + ')');
   step('جارٍ رفع الأسئلة… (' + (content.length / 1048576).toFixed(1) + ' ميغابايت)');
-  const r = await fetch(api, { method: 'PUT', headers: { ...hdr, 'Content-Type': 'application/json' }, body: JSON.stringify({ message: 'تحديث أسئلة المسابقة', content, branch: c.branch, sha }) });
+  let r;
+  try { r = await fetch(ghApi(c), { method: 'PUT', headers: { ...ghHdr(c), 'Content-Type': 'application/json' }, body: JSON.stringify({ message: 'تحديث أسئلة المسابقة', content, branch: c.branch, sha: remote.sha || undefined }) }); }
+  catch (e) { throw new Error('انقطع الاتصال أثناء الرفع'); }
   if (!r.ok) {
     const t = await r.json().catch(() => ({}));
+    if (r.status === 409 && !force) { const e = new Error('نُشرت نسخة أحدث من جهاز آخر'); e.conflict = (await ghReadRemote(c).catch(() => ({}))).bundle; if (e.conflict) throw e; }
     throw new Error(r.status === 404 ? 'المستودع غير موجود، أو المفتاح لا يملك صلاحية الكتابة عليه' : r.status === 403 ? 'المفتاح لا يملك صلاحية Contents: Read and write' : (t.message || 'خطأ ' + r.status));
   }
   LS.set('quiz-applied', String(bundle.publishedAt)); LS.set('quiz-dirty', ''); updateVerLine();
   return bundle;
+}
+let publishing = false;
+async function publishFlow(opts = {}) {
+  if (publishing) return false;
+  publishing = true;
+  const step = opts.status || (t => updateVerLine(t));
+  try {
+    await ghPublish(step, opts.force);
+    step('تم النشر ✓ تصل للأجهزة خلال دقيقة إلى دقيقتين.');
+    toast('تم النشر لكل الأجهزة ✓');
+    return true;
+  } catch (e) {
+    if (e.conflict) conflictChoice(e.conflict);
+    else {
+      step('تعذر النشر: ' + (e.message || e));
+      dialog(box => box.append(h('b', {}, 'تعذر النشر للأجهزة'), h('span', { style: 'line-height:1.8' }, (e.message || String(e)) + '. تعديلاتك محفوظة على هذا الجهاز، وتقدر تعيد المحاولة.'),
+        h('div', { class: 'toolbar' }, h('button', { class: 'btn pri', onclick: () => { closeDialog(); publishFlow(opts); } }, 'إعادة المحاولة'), h('button', { class: 'btn', onclick: closeDialog }, 'لاحقاً'))));
+    }
+    return false;
+  } finally { publishing = false; if (!opts.status) updateVerLine(); }
+}
+function conflictChoice(bundle) {
+  dialog(box => box.append(
+    h('b', { style: 'font-size:1.1em' }, 'نُشرت نسخة أحدث من جهاز آخر'),
+    h('span', { style: 'line-height:1.8' }, `جهاز آخر نشر نسخة (${fmtTime(bundle.publishedAt)}) بعد آخر تحميل على هذا الجهاز. إذا نشرت الآن ستحل نسختك محلها.`),
+    h('div', { class: 'toolbar' },
+      h('button', { class: 'btn pri', onclick: async () => { closeDialog(); siteChecking = false; await applyBundle(bundle); } }, 'تحميل نسختهم (تُحذف تعديلاتي)'),
+      h('button', { class: 'btn danger', onclick: () => { closeDialog(); publishFlow({ force: true }); } }, 'نشر نسختي فوقها'),
+      h('button', { class: 'btn', onclick: closeDialog }, 'إلغاء'))));
 }
 async function downloadBundle() {
   const c = ghConf();
@@ -2036,7 +2103,7 @@ function dirtyChoice(bundle, newer) {
     h('div', { class: 'toolbar' },
       admin ? h('button', { class: 'btn pri', onclick: async () => {
         closeDialog(); toast('جارٍ نشر تعديلاتك…');
-        try { await ghPublish(() => {}); toast('تم نشر تعديلاتك للأجهزة ✓'); } catch (e) { toast('تعذر النشر: ' + (e.message || e)); }
+        await publishFlow();
       } }, 'نشر تعديلاتي للأجهزة') : null,
       h('button', { class: 'btn', onclick: () => { closeDialog(); toast('بقيت تعديلاتك على هذا الجهاز'); } }, 'إبقاء تعديلاتي'),
       h('button', { class: 'btn danger', onclick: () => { closeDialog(); siteChecking = false; siteCheck(true, true); } }, 'حذفها وتحميل المنشورة'))));
@@ -2053,9 +2120,15 @@ async function siteCheck(manual, discardLocal) {
   siteChecking = true;
   if (manual) updateVerLine('جارٍ التحقق من التحديثات…');
   try {
-    const bundle = await fetchBundle();
+    const admin = !!LS.get('gh-token');
+    let bundle = null;
+    if (admin) { try { bundle = (await ghReadRemote(ghConf())).bundle; } catch (e) { bundle = null; } }
+    if (!bundle) bundle = await fetchBundle();
     if (!bundle) { if (manual) { toast('تعذر الوصول إلى الأسئلة المنشورة. تأكد من الإنترنت'); } return; }
-    const applied = +LS.get('quiz-applied') || 0, dirty = !!LS.get('quiz-dirty');
+    const applied = +LS.get('quiz-applied') || 0;
+    /* a device without the publishing key can't share its edits, so it always follows the published source */
+    const dirty = !!LS.get('quiz-dirty') && admin;
+    if (!admin && LS.get('quiz-dirty') && bundle.publishedAt > applied) discardLocal = true;
     const newer = bundle.publishedAt > applied;
     if (!dirty || discardLocal) {
       if (!newer && !discardLocal) { if (manual) toast('عندك آخر نسخة من الأسئلة ✓'); return; }
@@ -2066,6 +2139,14 @@ async function siteCheck(manual, discardLocal) {
       dirtyChoice(bundle, newer);
       return;
     }
+    siteChecking = false;
+    await applyBundle(bundle);
+  } finally { siteChecking = false; updateVerLine(); }
+}
+async function applyBundle(bundle) {
+  if (siteChecking) return;
+  siteChecking = true;
+  try {
     let state = null;
     const pass = LS.get('quiz-pass');
     if (pass) { try { state = await decryptBundle(bundle, pass); } catch (e) { state = null; } }
