@@ -147,26 +147,26 @@ h1,h2,h3{font-family:var(--head);text-wrap:balance;margin:0}
 /* result popups: arched cards */
 .pop{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:color-mix(in srgb,var(--bg) 70%,rgba(0,0,0,.5));backdrop-filter:blur(4px);direction:rtl}
 .pop[hidden]{display:none!important}
-.popcard{position:relative;z-index:2;width:min(440px,100%);padding:64px 28px 28px;text-align:center;color:#fff;display:flex;flex-direction:column;align-items:center;gap:12px;
+.popcard{position:relative;z-index:2;width:min(1500px,94vw);max-height:calc(100dvh - 24px);font-size:clamp(15px,calc(.7vw + .95vh),28px);padding:3.2em 2.2em 1.6em;text-align:center;color:#fff;display:flex;flex-direction:column;align-items:center;gap:12px;
   border-radius:50% 50% 22px 22px / 130px 130px 22px 22px;box-shadow:0 0 0 1.5px var(--primary),0 0 0 8px var(--gold-faint),0 30px 80px rgba(0,0,0,.5);overflow:hidden}
 .popcard::before{content:"";position:absolute;inset:9px;border:1px solid rgba(255,255,255,.35);border-radius:50% 50% 16px 16px / 122px 122px 16px 16px;pointer-events:none}
 .popcard::after{content:"";position:absolute;inset:0;background:#fff;opacity:.07;-webkit-mask:var(--pat) repeat center/80px;mask:var(--pat) repeat center/80px;pointer-events:none}
 .popcard>*{position:relative;z-index:1}
 .pop.ok .popcard{background:linear-gradient(170deg,color-mix(in srgb,var(--correct) 85%,#fff),color-mix(in srgb,var(--correct) 55%,#000));animation:popin .6s cubic-bezier(.2,1.5,.4,1)}
 .pop.bad .popcard{background:linear-gradient(170deg,var(--wrong),color-mix(in srgb,var(--wrong) 45%,#000));animation:popin .4s ease-out, shake .5s .4s}
-.medal{position:relative;width:150px;height:150px;display:grid;place-items:center}
+.medal{position:relative;flex:none;width:min(6.2em,20vh);height:min(6.2em,20vh);display:grid;place-items:center}
 .medal svg{position:absolute;inset:0;width:100%;height:100%;color:var(--primary)}
 .pop.ok .medal svg{animation:spin 12s linear infinite;filter:drop-shadow(0 0 18px color-mix(in srgb,var(--primary) 70%,transparent))}
 .pop.bad .medal svg{color:rgba(255,255,255,.35)}
-.popcard .emo{position:relative;font-size:4.6em;line-height:1}
+.popcard .emo{position:relative;font-size:min(3.6em,11vh);line-height:1}
 .pop.ok .emo{animation:bounce 1s .3s infinite}
 .pop.bad .emo{animation:droop 2.4s ease-in-out infinite}
-.popcard img.pimg{position:relative;max-width:110px;max-height:110px;object-fit:contain;border-radius:50%}
-.popcard h2{font-size:2.1em}
-.popcard p{margin:0;font-size:1.12em;opacity:.95}
-.popcard .pts{background:rgba(0,0,0,.2);border:1px solid var(--primary);color:color-mix(in srgb,var(--primary) 60%,#fff);border-radius:999px;padding:6px 18px;font-weight:900}
-.popcard .ans{background:rgba(0,0,0,.25);border-radius:12px;padding:10px 16px;width:100%}
-.popcard .big{font-size:1.15em;padding:11px 44px;margin-top:6px}
+.popcard img.pimg{position:relative;max-width:min(4.6em,15vh);max-height:min(4.6em,15vh);object-fit:contain;border-radius:50%}
+.popcard h2{font-size:2.6em}
+.popcard p{margin:0;font-size:1.3em;opacity:.95}
+.popcard .pts{font-size:1.15em;background:rgba(0,0,0,.2);border:1px solid var(--primary);color:color-mix(in srgb,var(--primary) 60%,#fff);border-radius:999px;padding:6px 18px;font-weight:900}
+.popcard .ans{background:rgba(0,0,0,.25);border-radius:14px;padding:.6em 1em;width:100%;font-size:1.45em}
+.popcard .big{font-size:1.3em;padding:.5em 2.4em;margin-top:.3em}
 #fx{position:fixed;inset:0;z-index:60;pointer-events:none}
 @keyframes popin{from{transform:scale(.4) translateY(40px);opacity:0}to{transform:none;opacity:1}}
 @keyframes shake{20%,60%{transform:translateX(-12px)}40%,80%{transform:translateX(12px)}}
@@ -240,9 +240,21 @@ h1,h2,h3{font-family:var(--head);text-wrap:balance;margin:0}
 @keyframes rise{from{transform:scaleY(0)}}
 .solo-score{font:900 clamp(4em,14vw,7em) var(--head);color:var(--primary);line-height:1}
 .endrest{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-.popcard .tn{display:inline-flex;align-items:center;gap:8px;background:rgba(0,0,0,.22);border-radius:999px;padding:5px 14px;font-weight:700}
+.popcard .tn{font-size:1.15em;display:inline-flex;align-items:center;gap:8px;background:rgba(0,0,0,.22);border-radius:999px;padding:5px 14px;font-weight:700}
 .popcard .tn i{width:12px;height:12px;border-radius:50%;background:var(--tc)}
-.popcard .exp{white-space:pre-line;max-height:32vh;overflow:auto;text-align:right;background:rgba(255,255,255,.14);border-radius:12px;padding:10px 14px;width:100%;line-height:1.7;font-size:.98em}
+.popcard .exp{white-space:pre-line;min-height:0;overflow:auto;text-align:right;background:rgba(255,255,255,.14);border-radius:14px;padding:.7em 1.1em;width:100%;line-height:1.75;font-size:1.3em;scrollbar-color:rgba(255,255,255,.5) transparent}
+.popcard .exp.grid{display:grid;grid-auto-flow:column;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),auto);gap:.15em 2em;white-space:normal}
+.popcard .exp.grid>div{padding-inline-start:.2em}
+.popcard .exp.long{font-size:1em;line-height:1.55}
+.popcard .exp.grid{align-items:start}
+/* a long explanation gets the room: the header above it shrinks */
+.popcard.compact{gap:.45em;padding-top:2.6em}
+.popcard.compact .medal{width:min(4.2em,13vh);height:min(4.2em,13vh)}
+.popcard.compact .emo{font-size:min(2.4em,8vh)}
+.popcard.compact h2{font-size:2.1em}
+.popcard.compact p{font-size:1.1em}
+.popcard.compact .ans{font-size:1.3em;padding:.4em 1em}
+@media (max-width:700px){.popcard .exp.grid{grid-auto-flow:row;grid-template-columns:1fr;grid-template-rows:none}}
 
 
 /* gift reveal: full screen */
@@ -1135,8 +1147,14 @@ function showResult(ok, q, timeout, team) {
     (cfg.message ? `<p>${esc(cfg.message)}</p>` : '') +
     (team ? `<span class="tn" style="--tc:${team.color}"><i></i>${esc(team.name)}${ok ? ` · +${q.points}` : ''}</span>` : (ok && st.showPoints ? `<span class="pts">+${q.points} ${q.points == 1 ? 'نقطة' : 'نقاط'}</span>` : '')) +
     (!ok && cfg.showAnswer ? `<div class="ans">الإجابة الصحيحة: <b>${esc(ansText)}</b></div>` : '') +
-    (q.explain ? `<div class="exp">💡 ${esc(q.explain)}</div>` : '') +
+    (q.explain ? (() => {
+      const lines = q.explain.split('\n').map(x => x.trim()).filter(Boolean), len = q.explain.length;
+      if (lines.length <= 5) return `<div class="exp${len > 350 ? ' long' : ''}">💡 ${esc(q.explain)}</div>`;
+      const cols = lines.length > 10 ? 3 : 2, rows = Math.ceil(lines.length / cols);
+      return `<div class="exp grid${len > 350 ? ' long' : ''}" style="--cols:${cols};--rows:${rows}">` + lines.map((l, i) => `<div>${i === 0 ? '💡 ' : ''}${esc(l)}</div>`).join('') + '</div>';
+    })() : '') +
     `<button class="big" id="pop-ok">${ok ? 'متابعة' : 'حسناً'}</button>`;
+  card.classList.toggle('compact', !!(q.explain && (q.explain.split('\n').filter(x => x.trim()).length > 5 || q.explain.length > 350)));
   if (!ok && !cfg.shake) card.style.animation = 'popin .4s ease-out'; else card.style.animation = '';
   pop.hidden = false;
   $('#pop-ok').focus();
