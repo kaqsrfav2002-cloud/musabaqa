@@ -721,7 +721,13 @@ function markSynced(stSnap, cSnap, qSnap) {
   cSnap.docs.forEach(d => Cloud.synced['categories/' + d.id] = stable(d.data()));
   qSnap.docs.forEach(d => Cloud.synced['questions/' + d.id] = stable(d.data()));
 }
-async function dataUrlToBlob(u) { return (await fetch(u)).blob(); }
+/* decode in place: the claude.ai viewer blocks fetch() of data: URLs */
+async function dataUrlToBlob(u) {
+  const i = u.indexOf(','), head = u.slice(0, i), body = u.slice(i + 1);
+  const mime = (head.match(/^data:([^;,]+)/) || [])[1] || 'application/octet-stream';
+  const bytes = /;base64/i.test(head) ? Uint8Array.from(atob(body), c => c.charCodeAt(0)) : new TextEncoder().encode(decodeURIComponent(body));
+  return new Blob([bytes], { type: mime });
+}
 function fontType(bytes) {
   const sig = String.fromCharCode(...bytes.slice(0, 4));
   return sig === 'wOF2' ? 'font/woff2' : sig === 'wOFF' ? 'font/woff' : sig === 'OTTO' ? 'font/otf' : 'font/ttf';
@@ -775,7 +781,7 @@ async function storeImage(file, max) {
       const small = await readImage(file, 700);
       if (small.length < 180000) { toast('تعذر رفع الصورة لقاعدة البيانات، فحُفظت نسخة مصغّرة داخل المسابقة'); return small; }
     } catch (e3) {}
-    throw imgErr((UPLOAD_MSG[code] || 'تعذر رفع الصورة إلى قاعدة البيانات') + (code ? ` (${code})` : ''));
+    throw imgErr((UPLOAD_MSG[code] || 'تعذر رفع الصورة إلى قاعدة البيانات') + ` (${code || (e && (e.name || e.message)) || 'unknown'})`);
   }
 }
 async function cloudInit(local) {
