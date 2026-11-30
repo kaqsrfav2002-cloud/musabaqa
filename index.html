@@ -113,10 +113,6 @@ h1,h2,h3{font-family:var(--head);text-wrap:balance;margin:0}
 .num:hover:not(:disabled)::after{transform:rotate(67.5deg)}
 .num .in{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;line-height:1}
 .num .nn{font-size:2em;font-weight:700}
-.num .tlogo{display:flex;align-items:center;justify-content:center;height:calc(var(--ns,140px) * .3);width:calc(var(--ns,140px) * .5);margin-bottom:.1em}
-.num .tlogo img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 2px 5px rgba(0,0,0,.35))}
-.num.haslogo .nn{font-size:1.55em}
-.num.haslogo .pts{margin-top:2px}
 .num .pts{font-size:.72em;font-weight:700;color:var(--muted);margin-top:4px;font-family:var(--font)}
 .num.right,.num.wrong{color:#fff}
 .num.right::before,.num.right::after{background:var(--correct)}
@@ -130,6 +126,9 @@ h1,h2,h3{font-family:var(--head);text-wrap:balance;margin:0}
 /* question */
 .qwrap{max-width:min(1500px,100%);width:100%;margin-inline:auto;display:flex;flex-direction:column;justify-content:center;gap:clamp(12px,2.4vh,30px);flex:1;font-size:clamp(15px,calc(.7vw + .95vh),30px)}
 .qmeta{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;color:var(--muted);font-weight:700}
+.qtext .qlogo{display:flex;justify-content:center;margin:-.2em auto .35em;height:clamp(56px,11vh,140px)}
+.qtext .qlogo img{height:100%;width:auto;max-width:60%;object-fit:contain;filter:drop-shadow(0 4px 12px rgba(0,0,0,.25))}
+.qtext .qt{display:block}
 .qtext{position:relative;background:linear-gradient(180deg,color-mix(in srgb,var(--bg2) 70%,transparent),color-mix(in srgb,var(--bg) 70%,transparent));border:1px solid var(--gold-soft);border-radius:var(--radius);padding:1.4em 1.3em;font-family:var(--head);font-size:2em;line-height:1.6;text-align:center;box-shadow:0 18px 40px rgba(0,0,0,.25)}
 .qtext::before{content:"";position:absolute;inset:7px;border:1px solid var(--gold-faint);border-radius:calc(var(--radius) - 5px);pointer-events:none}
 .qtext .cn{position:absolute;width:16px;height:16px;background:var(--primary);clip-path:polygon(50% 0,61% 25%,85% 15%,75% 39%,100% 50%,75% 61%,85% 85%,61% 75%,50% 100%,39% 75%,15% 85%,25% 61%,0 50%,25% 39%,15% 15%,39% 25%)}
@@ -1099,9 +1098,7 @@ function renderCat() {
   cat.questions.forEach((q, i) => {
     const a = P.answers[q.id];
     const b = document.createElement('button'); b.className = 'num' + (a ? ' ' + a : '');
-    const tl = st.cardLogo !== false && homeLogos().length;
-    if (tl) b.classList.add('haslogo');
-    b.innerHTML = `<span class="in">${tl ? '<span class="tlogo"></span>' : ''}<span class="nn">${i + 1}</span>` +
+    b.innerHTML = `<span class="in"><span class="nn">${i + 1}</span>` +
       (st.showPoints ? `<span class="pts">${q.points} ${q.points == 1 ? 'نقطة' : 'نقاط'}</span>` : '') + '</span>' +
       (a ? `<span class="mark">${a === 'right' ? '✓' : '✗'}</span>` : '') +
       (!a && q.gift && S.settings.gifts.enabled && S.settings.gifts.mode === 'marked' && S.settings.gifts.showMark ? '<span class="gmark">🎁</span>' : '');
@@ -1111,8 +1108,6 @@ function renderCat() {
     g.appendChild(b);
   });
   layoutNums();
-  const lg = homeLogos()[0];
-  if (lg) trimmed(lg).then(t => g.querySelectorAll('.tlogo').forEach(el => { el.innerHTML = ''; const i = document.createElement('img'); i.alt = ''; i.src = t; el.appendChild(i); }));
 }
 /* biggest square tile that lets every number fit on screen; tiles stay centered */
 function layoutNums() {
@@ -1140,7 +1135,9 @@ function openQuestion(qId) {
   const idx = cat.questions.indexOf(q);
   logoInto($('#q-logo')); scoreInto($('#q-score'));
   $('#q-meta').textContent = `${cat.name} · السؤال ${idx + 1}` + (S.settings.showPoints ? ` · ${q.points} ${q.points == 1 ? 'نقطة' : 'نقاط'}` : '');
-  $('#q-text').innerHTML = '<i class="cn"></i><i class="cn"></i><i class="cn"></i><i class="cn"></i>' + esc(q.text);
+  const qlg = S.settings.cardLogo !== false ? homeLogos()[0] : '';
+  $('#q-text').innerHTML = '<i class="cn"></i><i class="cn"></i><i class="cn"></i><i class="cn"></i>' + (qlg ? '<span class="qlogo"></span>' : '') + `<span class="qt">${esc(q.text)}</span>`;
+  if (qlg) trimmed(qlg).then(t => { const el = $('#q-text .qlogo'); if (el) { const i = document.createElement('img'); i.alt = ''; i.src = t; el.appendChild(i); } });
   const im = $('#q-img'); im.hidden = !q.image; if (q.image) im.src = q.image;
   order = q.choices.map((_, i) => i);
   if (S.settings.shuffle) order.sort(() => Math.random() - .5);
@@ -1731,7 +1728,7 @@ function tGeneral(b) {
     h('h4', {}, 'الشعار'),
     h('div', { class: 'fields' }, image(s, 'logo', 'الشعار الأول', { hint: 'يفضل صورة PNG بخلفية شفافة', max: 900 }),
       ...(s.moreLogos || []).map((o, i) => h('div', { class: 'f' }, image(o, 'image', 'الشعار ' + ['الثاني', 'الثالث', 'الرابع'][i], { max: 900 }),
-        h('button', { class: 'btn sm danger', style: 'align-self:flex-start', onclick: () => { s.moreLogos.splice(i, 1); changed(true); } }, 'حذف هذا الشعار'))), range(s, 'logoSize', 'حجم الشعار في الواجهة الرئيسية', 80, 600, 10, v => v + ' بكسل'), check(s, 'logoFrame', 'وضع الشعار داخل إطار القوس', { hint: 'عند الإيقاف يظهر الشعار وحده بدون إطار' }), check(s, 'cardLogo', 'إظهار الشعار في بطاقات الأقسام والأسئلة', { hint: 'في بطاقات الأقسام التي ليس لها صورة خاصة، وفي بطاقات أرقام الأسئلة' })),
+        h('button', { class: 'btn sm danger', style: 'align-self:flex-start', onclick: () => { s.moreLogos.splice(i, 1); changed(true); } }, 'حذف هذا الشعار'))), range(s, 'logoSize', 'حجم الشعار في الواجهة الرئيسية', 80, 600, 10, v => v + ' بكسل'), check(s, 'logoFrame', 'وضع الشعار داخل إطار القوس', { hint: 'عند الإيقاف يظهر الشعار وحده بدون إطار' }), check(s, 'cardLogo', 'إظهار الشعار في بطاقات الأقسام والأسئلة', { hint: 'في بطاقات الأقسام التي ليس لها صورة خاصة، وفوق نص السؤال في بطاقة السؤال' })),
     (s.moreLogos || []).length < 3 ? h('div', { class: 'toolbar', style: 'margin-top:10px' },
       h('button', { class: 'btn', onclick: () => { s.moreLogos = s.moreLogos || []; s.moreLogos.push({ id: uid(), image: '' }); changed(true); } }, '+ إضافة شعار آخر'),
       h('span', { class: 'hint' }, 'كل شعار يظهر في قوس خاص به جنب الآخر (حتى 4 شعارات)')) : null,
