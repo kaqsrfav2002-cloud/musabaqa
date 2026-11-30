@@ -46,7 +46,10 @@ h1,h2,h3{font-family:var(--head);text-wrap:balance;margin:0}
 .bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--gold-faint)}
 .bar .grow{flex:1;min-width:0;display:flex;align-items:center;gap:12px}
 .bar h2{font-size:1.5em;color:var(--primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bar img.mini{height:44px;width:auto;object-fit:contain}
+.minilogos{display:inline-flex;align-items:center;gap:10px;flex:none}
+.minilogos img{height:clamp(52px,8.5vh,92px);width:auto;max-width:220px;object-fit:contain;border-radius:12px;background:rgba(255,255,255,.92);padding:5px 10px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.minilogos.lg img{height:clamp(64px,13vh,140px);max-width:320px}
+.minilogos:empty{display:none}
 .iconbtn{background:var(--card);border:1px solid var(--gold-soft);border-radius:12px;padding:10px 14px;display:inline-flex;align-items:center;gap:8px;font-weight:700;backdrop-filter:blur(8px);transition:background .15s,border-color .15s}
 .iconbtn:hover{background:var(--gold-faint);border-color:var(--primary)}
 .iconbtn svg{width:20px;height:20px}
@@ -416,7 +419,7 @@ h1,h2,h3{font-family:var(--head);text-wrap:balance;margin:0}
   <section class="screen" id="s-cats" hidden>
     <div class="bar">
       <button class="iconbtn" data-act="home" aria-label="الرئيسية"></button>
-      <div class="grow"><img class="mini" id="c-logo" alt="" hidden><h2 id="c-title"></h2></div>
+      <div class="grow"><span class="minilogos" id="c-logo"></span><h2 id="c-title"></h2></div>
       <span class="score" id="c-score"></span>
       <button class="iconbtn" data-act="reset" aria-label="إعادة الأسئلة لبداية المسابقة"></button>
       <button class="iconbtn" data-act="board" aria-label="لوحة النتائج"></button>
@@ -431,7 +434,7 @@ h1,h2,h3{font-family:var(--head);text-wrap:balance;margin:0}
   <section class="screen" id="s-cat" hidden>
     <div class="bar">
       <button class="iconbtn" data-act="cats" aria-label="رجوع للأقسام"></button>
-      <div class="grow"><img class="mini" id="n-logo" alt="" hidden></div>
+      <div class="grow"><span class="minilogos" id="n-logo"></span></div>
       <span class="score" id="n-score"></span>
       <button class="iconbtn" data-act="reset" aria-label="إعادة الأسئلة لبداية المسابقة"></button>
       <button class="iconbtn" data-act="board" aria-label="لوحة النتائج"></button>
@@ -447,7 +450,7 @@ h1,h2,h3{font-family:var(--head);text-wrap:balance;margin:0}
   <section class="screen" id="s-q" hidden>
     <div class="bar">
       <button class="iconbtn" data-act="cat" aria-label="رجوع للأرقام"></button>
-      <div class="grow"><img class="mini" id="q-logo" alt="" hidden></div>
+      <div class="grow"><span class="minilogos" id="q-logo"></span></div>
       <span class="score" id="q-score"></span>
       <button class="iconbtn" data-act="reset" aria-label="إعادة الأسئلة لبداية المسابقة"></button>
       <button class="iconbtn" data-act="board" aria-label="لوحة النتائج"></button>
@@ -469,7 +472,7 @@ h1,h2,h3{font-family:var(--head);text-wrap:balance;margin:0}
   <section class="screen" id="s-teams" hidden>
     <div class="bar">
       <button class="iconbtn" data-act="home" aria-label="الرئيسية"></button>
-      <div class="grow"></div>
+      <div class="grow"><span class="minilogos"></span></div>
       <button class="iconbtn" data-act="fs" aria-label="ملء الشاشة"></button>
       <button class="iconbtn" data-act="settings" aria-label="الإعدادات"></button>
     </div>
@@ -485,7 +488,7 @@ h1,h2,h3{font-family:var(--head);text-wrap:balance;margin:0}
   <section class="screen" id="s-board" hidden>
     <div class="bar">
       <button class="iconbtn" data-act="resume" aria-label="رجوع"></button>
-      <div class="grow"></div>
+      <div class="grow"><span class="minilogos"></span></div>
       <button class="iconbtn" data-act="fs" aria-label="ملء الشاشة"></button>
       <button class="iconbtn" data-act="settings" aria-label="الإعدادات"></button>
     </div>
@@ -496,6 +499,7 @@ h1,h2,h3{font-family:var(--head);text-wrap:balance;margin:0}
   <!-- END OF ROUND -->
   <section class="screen" id="s-end" hidden>
     <div class="endwrap">
+      <span class="minilogos lg"></span>
       <p class="bism">انتهت الجولة</p>
       <h1 id="e-title"></h1>
       <div class="orn" aria-hidden="true"><i></i><svg viewBox="0 0 100 100"></svg><i></i></div>
@@ -508,6 +512,7 @@ h1,h2,h3{font-family:var(--head);text-wrap:balance;margin:0}
 <div class="pop" id="pop" hidden><div class="popcard" id="popcard"></div></div>
 <div class="gift" id="gift" hidden>
   <div class="rays"></div><div class="gpat"></div>
+  <span class="minilogos lg"></span>
   <h2 id="g-title"></h2>
   <span class="gteam" id="g-team" hidden></span>
   <div class="stage"><button class="box" id="g-box" aria-label="افتح الهدية">🎁</button><img class="prize" id="g-img" alt=""><div class="prize emo" id="g-emo"></div></div>
@@ -921,9 +926,54 @@ function show(name) {
   if (!['board', 'end'].includes(name)) cur.back = name;
   cur.screen = name;
   if (name !== 'q') stopTimer();
-  renderStrips();
+  renderStrips(); fillAllLogos();
 }
-function logoInto(img) { const l = S.settings.logo; img.hidden = !l; if (l) img.src = l; }
+/* logos often come with wide empty margins: crop to the drawn part so they read at small sizes */
+const trimCache = new Map();
+function trimmed(src) {
+  if (!src) return Promise.resolve(src);
+  if (trimCache.has(src)) return trimCache.get(src);
+  const pr = new Promise(res => {
+    const im = new Image();
+    im.onerror = () => res(src);
+    im.onload = () => {
+      try {
+        const w = im.naturalWidth, hh = im.naturalHeight, k = Math.min(1, 500 / Math.max(w, hh));
+        const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(hh * k));
+        const x = c.getContext('2d'); x.drawImage(im, 0, 0, c.width, c.height);
+        const d = x.getImageData(0, 0, c.width, c.height).data, W = c.width, H = c.height;
+        const corner = i => d[i * 4 + 3];
+        const transparentBg = [0, W - 1, (H - 1) * W, H * W - 1].some(i => corner(i) < 16);
+        let minX = W, minY = H, maxX = -1, maxY = -1;
+        for (let y = 0; y < H; y++) for (let X = 0; X < W; X++) {
+          const i = (y * W + X) * 4, a = d[i + 3];
+          const ink = transparentBg ? a > 16 : (a > 16 && !(d[i] > 240 && d[i + 1] > 240 && d[i + 2] > 240));
+          if (ink) { if (X < minX) minX = X; if (X > maxX) maxX = X; if (y < minY) minY = y; if (y > maxY) maxY = y; }
+        }
+        if (maxX < 0) return res(src);
+        const pad = Math.round(Math.max(maxX - minX, maxY - minY) * .04);
+        minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad); maxX = Math.min(W - 1, maxX + pad); maxY = Math.min(H - 1, maxY + pad);
+        if ((maxX - minX + 1) * (maxY - minY + 1) > W * H * .85) return res(src);
+        const sx = minX / k, sy = minY / k, sw = (maxX - minX + 1) / k, sh = (maxY - minY + 1) / k;
+        const o = document.createElement('canvas'); o.width = Math.round(sw); o.height = Math.round(sh);
+        o.getContext('2d').drawImage(im, sx, sy, sw, sh, 0, 0, o.width, o.height);
+        res(o.toDataURL('image/png'));
+      } catch (e) { res(src); }
+    };
+    im.src = src;
+  });
+  trimCache.set(src, pr);
+  return pr;
+}
+/* the campaign logos appear on every screen */
+function logoInto(el) {
+  if (!el) return;
+  const logos = homeLogos(), key = logos.join('|');
+  if (el.dataset.k === key) return;
+  el.dataset.k = key; el.innerHTML = '';
+  logos.forEach(src => { const i = document.createElement('img'); i.alt = ''; el.appendChild(i); trimmed(src).then(t => { i.src = t; }); });
+}
+function fillAllLogos() { document.querySelectorAll('.minilogos').forEach(logoInto); }
 function scoreInto(el) { el.hidden = !S.settings.showScore || teamsOn(); el.textContent = 'النقاط: ' + P.score; }
 const findCat = id => S.categories.find(c => c.id === id);
 
@@ -960,8 +1010,9 @@ function renderArches() {
     box.appendChild(a);
   } else logos.forEach(src => {
     const a = document.createElement('div'); a.className = 'arch' + (plain ? ' plain' : '');
-    const img = document.createElement('img'); img.alt = ''; img.src = src;
+    const img = document.createElement('img'); img.alt = '';
     img.onload = layoutArches; img.onerror = layoutArches;
+    trimmed(src).then(t => { img.src = t; });
     a.appendChild(img); box.appendChild(a);
   });
   layoutArches();
@@ -1344,7 +1395,7 @@ function continueAfter() {
   afterQuestion();
 }
 function showGift(g, team, done) {
-  giftDone = done || null;
+  giftDone = done || null; fillAllLogos();
   const el = $('#gift'); el.classList.remove('open'); stopFx();
   $('#g-title').textContent = S.settings.gifts.title || 'مبروك! ربحت هدية';
   const tm = $('#g-team'); tm.hidden = !team;
