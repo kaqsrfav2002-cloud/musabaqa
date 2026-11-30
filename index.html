@@ -338,6 +338,8 @@ h1,h2,h3{font-family:var(--head);text-wrap:balance;margin:0}
 .pbanner{border-radius:12px;padding:10px 14px;margin-bottom:16px;font-weight:700;line-height:1.7}
 .pbanner.ok{background:#e3f4ec;color:#11734b}
 .pbanner.warn{background:#fdf1e2;color:#8a5200}
+.pubswitch{display:flex;flex-direction:column;gap:6px;border:2px solid #b9e3cf;background:#eefaf4;border-radius:14px;padding:12px 16px;margin-bottom:16px}
+.pubswitch.off{border-color:#f1cf9d;background:#fff6e8}
 /* ---------- settings panel (light, neutral so it reads regardless of the game's colors) ---------- */
 .modal{position:fixed;inset:0;z-index:80;background:rgba(10,8,30,.6);display:grid;place-items:center;padding:16px;direction:rtl}
 .modal[hidden]{display:none!important}
@@ -672,7 +674,7 @@ function save(local) {
     if (SITE && typeof updateVerLine === 'function' && cur.screen === 'home') updateVerLine();
     pendingDirty = false;
     if (Cloud.on) return cloudSync();
-    const el = $('#saved'); if (el) el.textContent = !ok ? 'الحفظ غير متاح في هذا المتصفح، استخدم التصدير' : SITE ? (LS.get('gh-token') ? 'محفوظ · يُنشر لكل الأجهزة عند الإغلاق' : 'محفوظ على هذا الجهاز فقط') : 'تم الحفظ في هذا المتصفح';
+    const el = $('#saved'); if (el) el.textContent = !ok ? 'الحفظ غير متاح في هذا المتصفح، استخدم التصدير' : SITE ? (LS.get('gh-token') && !LS.get('pub-paused') ? 'محفوظ · يُنشر لكل الأجهزة عند الإغلاق' : 'محفوظ على هذا الجهاز فقط') : 'تم الحفظ في هذا المتصفح';
   }, Cloud.on ? 700 : 300);
 }
 
@@ -1636,11 +1638,11 @@ function openSettings(t) {
   const tabs = h('nav', { class: 'tabs' }, TABS.map(([k, n]) => h('button', { class: k === tab ? 'on' : '', onclick: () => { tab = k; openSettings(); } }, n)));
   const body = h('div', { class: 'pbody', id: 'pbody' });
   const panel = h('div', { class: 'panel', role: 'dialog', 'aria-label': 'الإعدادات' },
-    h('header', {}, h('h3', {}, 'الإعدادات'), h('span', { class: 'saved', id: 'saved' }, SITE ? (LS.get('gh-token') ? 'يُنشر لكل الأجهزة عند الإغلاق' : 'جهاز عرض') : Cloud.on ? (Cloud.canWrite ? 'محفوظ في قاعدة البيانات' : 'قاعدة البيانات للقراءة فقط') : 'محفوظ في هذا المتصفح'), h('button', { class: 'btn close', onclick: closeSettings }, 'إغلاق ✕')),
+    h('header', {}, h('h3', {}, 'الإعدادات'), h('span', { class: 'saved', id: 'saved' }, SITE ? (LS.get('gh-token') ? (LS.get('pub-paused') ? '⏸ النشر موقوف' : 'يُنشر لكل الأجهزة عند الإغلاق') : 'جهاز عرض') : Cloud.on ? (Cloud.canWrite ? 'محفوظ في قاعدة البيانات' : 'قاعدة البيانات للقراءة فقط') : 'محفوظ في هذا المتصفح'), h('button', { class: 'btn close', onclick: closeSettings }, 'إغلاق ✕')),
     tabs, body);
   m.appendChild(panel); m.hidden = false;
   const bn = SITE ? (LS.get('gh-token')
-      ? ['ok', '✓ هذا الجهاز مرتبط بمصدر الأسئلة: أي تعديل يُنشر لكل الأجهزة تلقائياً عند إغلاق الإعدادات.']
+      ? (LS.get('pub-paused') ? ['warn', '⏸ النشر للأجهزة موقوف: تعديلاتك تبقى على هذا الجهاز ولا تصل للأجهزة الأخرى حتى تعيد تشغيل النشر أو تضغط «نشر للأجهزة الآن».'] : ['ok', '✓ هذا الجهاز مرتبط بمصدر الأسئلة: أي تعديل يُنشر لكل الأجهزة تلقائياً عند إغلاق الإعدادات.'])
       : ['warn', '⚠ هذا الجهاز للعرض فقط: لا يوجد فيه مفتاح نشر، فتعديلاته لا تصل للأجهزة الأخرى وتُستبدل عند وصول تحديث. لتعديل المسابقة من هنا أضف المفتاح في «النشر للأجهزة».'])
     : ['warn', '⚠ هذه النسخة منفصلة عن تطبيق الأجهزة. لتصل الأسئلة للابتوبات عدّلها من التطبيق: kaqsrfav2002-cloud.github.io/musabaqa'];
   body.prepend(h('div', { class: 'pbanner ' + bn[0] }, bn[1]));
@@ -1657,6 +1659,7 @@ function closeSettings() {
 function closeSettingsPublish() {
   if (saveTimer) return setTimeout(closeSettingsPublish, 300);
   if (!LS.get('quiz-dirty')) return;
+  if (LS.get('pub-paused')) { toast('⏸ النشر موقوف: التعديلات محفوظة على هذا الجهاز فقط'); return; }
   if (LS.get('gh-token') && ghConf().pass) { toast('جارٍ نشر التعديلات لكل الأجهزة…'); publishFlow(); }
   else toast('⚠ هذا الجهاز بلا مفتاح نشر: التعديلات لن تصل للأجهزة الأخرى');
 }
@@ -2022,11 +2025,24 @@ function tDevices(b) {
     return F(label, h('div', { class: 'imgpick', style: 'flex-wrap:nowrap' }, ...kids), opts);
   };
   const status = h('p', { class: 'note', id: 'pub-status' }, last ? 'آخر نسخة منشورة أو محمّلة على هذا الجهاز: ' + new Date(last).toLocaleString('ar') : 'لم تُنشر أو تُحمّل أي نسخة على هذا الجهاز بعد.');
+  const paused = !!LS.get('pub-paused');
+  const sw = h('input', { type: 'checkbox', id: 'pub-pause' }); sw.checked = paused;
+  sw.onchange = () => {
+    LS.set('pub-paused', sw.checked ? '1' : '');
+    toast(sw.checked ? '⏸ تم إيقاف النشر: التعديلات تبقى على هذا الجهاز' : '▶ تم تشغيل النشر: التعديلات القادمة تُنشر تلقائياً');
+    openSettings();
+  };
+  b.append(h('div', { class: 'pubswitch' + (paused ? ' off' : '') },
+    h('label', { class: 'sw', style: 'font-size:1.08em' }, sw, paused ? '⏸ النشر للأجهزة موقوف' : '▶ النشر للأجهزة يعمل'),
+    h('span', { class: 'hint' }, paused
+      ? 'تعديل الأسئلة والإعدادات يُحفظ على هذا الجهاز فقط. أزل العلامة لإعادة النشر التلقائي، أو اضغط «نشر للأجهزة الآن» لنشر مرة واحدة.'
+      : 'ضع العلامة لإيقاف نشر الأسئلة والتعديلات مؤقتاً، مثلاً أثناء تجهيز أسئلة جديدة قبل المسابقة.'),
+    paused && LS.get('quiz-dirty') ? h('span', { class: 'hint', style: 'color:#8a5200;font-weight:700' }, '⚠ عندك تعديلات لم تُنشر بعد.') : null));
   b.append(
     h('div', { class: 'toolbar', style: 'margin-bottom:12px' },
       h('span', { class: 'dbbadge ' + (admin ? 'on' : 'off') }, h('i'), admin ? 'هذا الجهاز: جهاز المدير (يملك مفتاح النشر)' : 'هذا الجهاز: جهاز عرض (يستقبل الأسئلة فقط)')),
     h('p', { class: 'note' }, 'على جهازك تعدّل الأسئلة ثم تضغط «نشر للأجهزة». كل الكمبيوترات المثبت عليها التطبيق تحمّل آخر نسخة تلقائياً عند فتحه، وتحتفظ بها لتعمل بدون إنترنت. الملف المنشور مشفّر بكلمة سر المسابقة، فلا يقرأ الأسئلة إلا من يعرفها.'),
-    !SITE ? h('p', { class: 'note', style: 'margin-top:10px;color:#9a5a00' }, 'النشر يعمل من نسخة التطبيق المثبتة من GitHub أو من الملف على جهازك، ولا يعمل من داخل رابط claude.ai.') : null,
+    !SITE ? h('p', { class: 'note', style: 'margin-top:10px;color:#9a5a00' }, 'النشر يعمل من نسخة التطبيق المثبتة من GitHub أو من الملف على جهازك، ولا يعمل من داخل رابط claude.ai.') : '',
     h('h4', {}, '📢 رسالة للأجهزة'),
     h('div', { class: 'fields' }, text(S.settings.notice, 'text', 'رسالة تظهر في الشاشة الرئيسية لكل الأجهزة (اتركها فارغة لإخفائها)', { area: true, wide: true, idx: 'notice', after: () => { S.settings.notice.at = Date.now(); } })),
     h('p', { class: 'hint' }, 'تصل مع النشر، وتظهر للأجهزة كإشعار عند وصولها أول مرة.'),
